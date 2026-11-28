@@ -5,7 +5,35 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const S = C.toSatang;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const VERSION = '1.0.4';
+  const VERSION = '1.3.0';
+  const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CU = {}; let lastScreen = null;
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+  // count-up numbers: <span data-cu="key" data-v="satang">
+  function countUp(root, fresh) {
+    if (RM || U.hide) return;
+    root.querySelectorAll('[data-cu]').forEach((el) => {
+      const key = el.dataset.cu, to = Number(el.dataset.v), from = fresh || CU[key] == null ? 0 : CU[key];
+      CU[key] = to; if (from === to) return;
+      const sign = el.dataset.sign || '', t0 = performance.now(), dur = 650;
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / dur), raw = from + (to - from) * easeOut(k), v = k < 1 && to % 100 === 0 ? Math.round(raw / 100) * 100 : Math.round(raw);
+        el.textContent = sign + C.fmt(v); if (k < 1 && el.isConnected) requestAnimationFrame(step);
+      };
+      el.textContent = sign + C.fmt(from); requestAnimationFrame(step);
+    });
+  }
+  function drawArcs(root) {
+    if (RM) return;
+    const arcs = root.querySelectorAll('[data-arc]'); let d = 0;
+    arcs.forEach((a) => {
+      const fin = a.getAttribute('stroke-dasharray'), C0 = fin.split(' ')[1];
+      a.style.transition = 'none'; a.setAttribute('stroke-dasharray', '0 ' + C0);
+      a.getBoundingClientRect();
+      a.style.transition = `stroke-dasharray .5s cubic-bezier(.4,0,.2,1) ${d}s`; d += 0.12;
+      requestAnimationFrame(() => a.setAttribute('stroke-dasharray', fin));
+    });
+  }
 
   let ST = null;            // persisted data
   const today = C.today();
@@ -42,12 +70,45 @@
     const el = $('#toast'); el.textContent = t; el.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2200);
   }
+  function okPop(title, sub) {
+    const old = $('.okpop'); if (old) old.remove();
+    const el = document.createElement('div'); el.className = 'okpop'; el.setAttribute('role', 'status');
+    el.innerHTML = `<div class="box"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="c" pathLength="1" cx="32" cy="32" r="28" fill="none" stroke="#0E9F6E" stroke-width="4" transform="rotate(-90 32 32)"/><path class="k" pathLength="1" d="M20 33l8 8 16-17" fill="none" stroke="#3DD598" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="t">${esc(title)}</div><div class="s mono">${esc(sub || '')}</div></div>`;
+    $('#app').appendChild(el);
+    setTimeout(() => el.classList.add('out'), RM ? 900 : 1050);
+    setTimeout(() => el.remove(), RM ? 1100 : 1300);
+  }
   const vib = (n) => { try { navigator.vibrate && navigator.vibrate(n); } catch (_) {} };
 
+  let closeT = null;
   function sheet(html) {
-    const w = $('#sheet'); w.querySelector('.sheet').innerHTML = '<div class="grab"></div>' + html; w.hidden = false;
+    clearTimeout(closeT);
+    const w = $('#sheet'), sh = w.querySelector('.sheet');
+    w.classList.remove('closing'); sh.style.transform = ''; sh.classList.remove('drag');
+    sh.innerHTML = '<div class="grab"></div>' + html; sh.scrollTop = 0; w.hidden = false;
   }
-  function closeSheet() { const w = $('#sheet'); w.hidden = true; w.style.zIndex = ''; }
+  function closeSheet() {
+    const w = $('#sheet'); if (w.hidden) return;
+    const done = () => { w.hidden = true; w.classList.remove('closing'); w.style.zIndex = ''; w.querySelector('.sheet').style.transform = ''; };
+    if (RM) { done(); return; }
+    w.classList.add('closing'); clearTimeout(closeT); closeT = setTimeout(done, 190);
+  }
+  (function () {
+    const sh = $('#sheet .sheet'); let y0 = null, dy = 0, t0 = 0;
+    sh.addEventListener('pointerdown', (e) => {
+      if (sh.scrollTop > 0 || e.target.closest('input,select,textarea')) return;
+      if (e.clientY - sh.getBoundingClientRect().top > 70) return;
+      y0 = e.clientY; dy = 0; t0 = Date.now(); sh.classList.add('drag');
+    });
+    window.addEventListener('pointermove', (e) => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = `translateY(${dy}px)`; });
+    const end = () => {
+      if (y0 == null) return; y0 = null; sh.classList.remove('drag');
+      const fast = dy > 40 && Date.now() - t0 < 250;
+      if (dy > 110 || fast) { sh.style.transition = 'transform .18s ease-in'; sh.style.transform = 'translateY(100%)'; setTimeout(() => { sh.style.transition = ''; const w = $('#sheet'); w.hidden = true; w.style.zIndex = ''; sh.style.transform = ''; }, 180); }
+      else { sh.style.transition = 'transform .3s cubic-bezier(.2,1.3,.4,1)'; sh.style.transform = ''; setTimeout(() => { sh.style.transition = ''; }, 300); }
+    };
+    window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  })();
 
   // ---------- render ----------
   function render() {
@@ -55,6 +116,8 @@
     const fn = SCREENS[U.screen] || SCREENS.home;
     v.innerHTML = fn();
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.to === U.screen));
+    const fresh = lastScreen !== U.screen; lastScreen = U.screen;
+    countUp(v, fresh); drawArcs(v);
     if (U.screen === 'entry') entryRefresh();
   }
   function go(s) {
@@ -90,18 +153,20 @@
     g += `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="#2E333D"/>`;
     if (type === 'line') {
       const pts = (k) => rows.map((r, i) => `${(i + 0.5) * cw},${y(r[k]).toFixed(1)}`).join(' ');
-      g += `<polyline points="${pts('inc')}" fill="none" stroke="#0E9F6E" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-      g += `<polyline points="${pts('exp')}" fill="none" stroke="#E5534B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+      g += `<polyline class="gl" pathLength="1" points="${pts('inc')}" fill="none" stroke="#0E9F6E" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+      g += `<polyline class="gl" style="animation-delay:.1s" pathLength="1" points="${pts('exp')}" fill="none" stroke="#E5534B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
       rows.forEach((r, i) => {
-        g += `<circle cx="${(i + 0.5) * cw}" cy="${y(r.inc)}" r="3.2" fill="#0E9F6E"/><circle cx="${(i + 0.5) * cw}" cy="${y(r.exp)}" r="3.2" fill="#E5534B"/>`;
+        const dl = `style="animation-delay:${(0.1 + i / n * 0.7).toFixed(2)}s"`;
+        g += `<circle class="gd" ${dl} cx="${(i + 0.5) * cw}" cy="${y(r.inc)}" r="3.2" fill="#0E9F6E"/><circle class="gd" ${dl} cx="${(i + 0.5) * cw}" cy="${y(r.exp)}" r="3.2" fill="#E5534B"/>`;
       });
     } else {
       const bw = Math.min(14, cw * 0.32);
       rows.forEach((r, i) => {
         const cx = (i + 0.5) * cw;
         const hi = r.inc > 0 ? Math.max(2, base - y(r.inc)) : 0, he = r.exp > 0 ? Math.max(2, base - y(r.exp)) : 0;
-        if (hi) g += `<rect x="${cx - bw - 1}" y="${base - hi}" width="${bw}" height="${hi}" rx="2.5" fill="#0E9F6E"/>`;
-        if (he) g += `<rect x="${cx + 1}" y="${base - he}" width="${bw}" height="${he}" rx="2.5" fill="#E5534B"/>`;
+        const dl = ` style="animation-delay:${(i * 0.05).toFixed(2)}s"`;
+        if (hi) g += `<rect class="gb"${dl} x="${cx - bw - 1}" y="${base - hi}" width="${bw}" height="${hi}" rx="2.5" fill="#0E9F6E"/>`;
+        if (he) g += `<rect class="gb"${dl} x="${cx + 1}" y="${base - he}" width="${bw}" height="${he}" rx="2.5" fill="#E5534B"/>`;
       });
     }
     rows.forEach((r, i) => { g += `<text x="${(i + 0.5) * cw}" y="${H - 6}" text-anchor="middle">${esc(r.label)}</text>`; });
@@ -115,12 +180,12 @@
     let off = 0, arcs = '';
     items.forEach((c, i) => {
       const len = c.v / tot * Cc, gap = items.length > 1 ? Math.min(1.2, len / 3) : 0;
-      arcs += `<circle cx="50" cy="50" r="40" fill="none" stroke="${PALETTE[i]}" stroke-width="14" stroke-dasharray="${(len - gap).toFixed(2)} ${Cc.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`;
+      arcs += `<circle data-arc cx="50" cy="50" r="40" fill="none" stroke="${PALETTE[i]}" stroke-width="14" stroke-dasharray="${(len - gap).toFixed(2)} ${Cc.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`;
       off += len;
     });
     const leg = items.map((c, i) => `<div class="leg-item"><span class="sw" style="background:${PALETTE[i]};width:10px;height:10px;border-radius:3px"></span><span class="nm">${esc(c.name)}</span><span class="n muted">${Math.round(c.v / tot * 100)}%</span></div>`).join('');
     return `<div class="donut-row"><div class="donut-wrap"><svg width="100" height="100" viewBox="0 0 100 100" style="transform:rotate(-90deg)" aria-hidden="true">${arcs}</svg>
-      <div class="donut-mid"><span class="xs muted">รวม</span><span class="n" style="font-size:15px;font-weight:600">${m(tot)}</span></div></div>
+      <div class="donut-mid"><span class="xs muted">รวม</span><span class="n" style="font-size:15px;font-weight:600" data-cu="donut" data-v="${tot}">${m(tot)}</span></div></div>
       <div class="col" style="flex:1;min-width:0;gap:7px">${leg}</div></div>`;
   }
   const LOGO = `<svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-90 50 50)" fill="none" stroke-width="13"><circle cx="50" cy="50" r="32" stroke="#3DD598" stroke-dasharray="86 201"/><circle cx="50" cy="50" r="32" stroke="#5B82FF" stroke-dasharray="54 201" stroke-dashoffset="-91"/><circle cx="50" cy="50" r="32" stroke="#E8833A" stroke-dasharray="46 201" stroke-dashoffset="-150"/></g><path d="M39 50l8 8 15-15" stroke="#ECEEF2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
@@ -144,7 +209,7 @@
     if (!tx.income) taxLine = 'ยังไม่มีเงินได้ที่ต้องเสียภาษี';
     else if (tx.due > 0) taxLine = `ต้องจ่ายเพิ่ม <span class="n">${mb(tx.due)}</span> บาท`;
     else if (tx.due < 0) taxLine = `ได้คืน <span class="n">${mb(-tx.due)}</span> บาท`;
-    else taxLine = 'ภาษีพอดีกับที่ถูกหักไว้';
+    else taxLine = tx.tax === 0 ? 'ยังไม่ถึงเกณฑ์เสียภาษี' : 'ภาษีพอดีกับที่ถูกหักไว้';
     return `<div class="page">
       <div class="row sb"><div class="row">${LOGO}<span class="brand">Cashfull</span></div>
         <button class="iconbtn" data-act="hide" aria-label="ซ่อนหรือแสดงตัวเลข">${U.hide ? EYE_OFF : EYE}</button></div>
@@ -154,8 +219,8 @@
         <button class="btn primary" data-act="goOpening">ตั้งยอดยกมา</button></div>` : ''}
       <div class="monthbar"><button data-act="month" data-k="-1" aria-label="เดือนก่อน">‹</button><span>${C.thMonth(U.month)}</span><button data-act="month" data-k="1" aria-label="เดือนถัดไป">›</button></div>
       <div class="grid2" style="gap:8px">
-        <div class="stat"><div class="k">รายรับเดือนนี้</div><div class="v n pos">${m(pt.inc)}</div></div>
-        <div class="stat"><div class="k">รายจ่ายเดือนนี้</div><div class="v n neg">${m(pt.exp)}</div></div>
+        <div class="stat"><div class="k">รายรับเดือนนี้</div><div class="v n pos" data-cu="inc" data-v="${pt.inc}">${m(pt.inc)}</div></div>
+        <div class="stat"><div class="k">รายจ่ายเดือนนี้</div><div class="v n neg" data-cu="exp" data-v="${pt.exp}">${m(pt.exp)}</div></div>
       </div>
       <div class="card col" style="gap:8px">
         <div class="row sb"><div class="col" style="gap:0"><span style="font-size:13px;font-weight:500">กระแสเงิน</span><span class="xs muted">${fd.title}</span></div>
@@ -171,7 +236,7 @@
         ${chartSVG(fd.rows, U.ct)}
       </div>
       <div class="card col" style="gap:10px">
-        <div class="row sb"><span style="font-size:13px;font-weight:500">รายจ่ายตามหมวด</span><span class="small muted">เหลือเก็บ <span class="n ${pt.net >= 0 ? 'pos' : 'neg'}">${m(pt.net)}</span></span></div>
+        <div class="row sb"><span style="font-size:13px;font-weight:500">รายจ่ายตามหมวด</span><span class="small muted">เหลือเก็บ <span class="n ${pt.net >= 0 ? 'pos' : 'neg'}" data-cu="net" data-v="${pt.net}">${m(pt.net)}</span></span></div>
         ${cats.length ? donut(cats) : '<div class="empty" style="padding:12px">ยังไม่มีรายจ่ายในเดือนนี้</div>'}
       </div>
       <button class="taxcard" data-act="goTax"><div><div class="small">ภาษีปี ${yr + 543} (ประมาณการ)</div><div style="font-size:15px;font-weight:600">${taxLine}</div></div><span class="small">ดูภาษี ›</span></button>
@@ -335,7 +400,7 @@
     ST.settings.last[E.kind] = E.kind === 'tr' ? { from: f.from, to: f.to } : { cat: E.split ? (ST.settings.last[E.kind] || {}).cat : f.cat, acc: f.acc };
     persist(); vib(12);
     const wasEdit = !!E.editId;
-    toast((wasEdit ? 'แก้ไขแล้ว · ' : 'บันทึกแล้ว · ') + t.no);
+    okPop(wasEdit ? 'แก้ไขแล้ว' : 'บันทึกแล้ว', t.no);
     if (wasEdit) { E = null; go(U.prev === 'entry' ? 'list' : U.prev); }
     else { const k = E.kind; newEntry(k); render(); }
   }
@@ -452,6 +517,12 @@
         <label class="list-row" style="cursor:default"><span style="flex:1;font-size:14px">เตือนรายการซ้ำภายใน</span><select class="select" style="width:120px;margin:0;height:38px;line-height:38px" data-in="dupMin">${[[0, 'ปิด'], [5, '5 นาที'], [10, '10 นาที'], [30, '30 นาที'], [120, '2 ชั่วโมง']].map(([v, t]) => `<option value="${v}"${Number(ST.settings.dupMinutes) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       </div>
       <div class="card flush">
+        <div class="xs muted" style="padding:10px 0 4px">Excel</div>
+        <button class="list-row" data-act="xlImport"><span style="flex:1"><span style="display:block;font-size:14px">นำเข้ารายการจาก Excel / CSV</span><span class="xs muted">ใช้ชีต "รายการ" ในแม่แบบ</span></span><span class="dim">›</span></button>
+        <button class="list-row" data-act="xlExport"><span style="flex:1"><span style="display:block;font-size:14px">ส่งออกเป็น Excel</span><span class="xs muted">ได้ไฟล์รูปแบบเดียวกับแม่แบบ แก้แล้วนำเข้ากลับได้</span></span><span class="dim">›</span></button>
+        <button class="list-row" data-act="xlTemplate"><span style="flex:1;font-size:14px">ดาวน์โหลดแม่แบบเปล่า</span><span class="dim">›</span></button>
+      </div>
+      <div class="card flush">
         <div class="xs muted" style="padding:10px 0 4px">ข้อมูล · เก็บในเครื่องนี้เท่านั้น</div>
         <button class="list-row" data-act="backup"><span style="flex:1"><span style="display:block;font-size:14px">สำรองข้อมูลเป็นไฟล์</span><span class="xs muted">${lb ? 'ล่าสุด ' + new Date(lb).toLocaleDateString('th-TH') : 'ยังไม่เคยสำรอง'}</span></span><span class="dim">›</span></button>
         <button class="list-row" data-act="restore"><span style="flex:1;font-size:14px">กู้คืนจากไฟล์</span><span class="dim">›</span></button>
@@ -462,6 +533,7 @@
         <div class="list-row" style="cursor:default">${LOGO}<span style="flex:1"><span style="display:block;font-size:14px">Cashfull</span><span class="xs muted">เวอร์ชัน ${VERSION} · ${C.live(ST).length} รายการ</span></span></div>
       </div>
       <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+      <input type="file" id="xlFile" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
     </div>`;
   };
   function coaSheet(g) {
@@ -509,20 +581,92 @@
   }
 
   // ---------- backup ----------
-  async function doBackup() {
-    const txt = C.exportData(ST), d = today.replace(/-/g, '');
-    const name = `cashfull-backup-${d}.json`;
-    const file = new File([txt], name, { type: 'application/json' });
-    let ok = false;
+  // share sheet on iPhone (save to Files), download elsewhere. Returns false if cancelled.
+  async function saveFile(blob, name, type) {
+    const file = new File([blob], name, { type: type });
     try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Cashfull backup' }); ok = true; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    if (!ok) {
-      const url = URL.createObjectURL(file); const a = document.createElement('a');
-      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000); ok = true;
-    }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return true; }
+    } catch (e) { if (e && e.name === 'AbortError') return false; }
+    const url = URL.createObjectURL(file); const a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return true;
+  }
+  async function doBackup() {
+    const ok = await saveFile(C.exportData(ST), `cashfull-backup-${today.replace(/-/g, '')}.json`, 'application/json');
+    if (!ok) return;
     ST.settings.lastBackup = Date.now(); persist(); toast('สำรองข้อมูลแล้ว'); render();
+  }
+
+  // ---------- Excel import / export ----------
+  const XL = window.XLSX, IO = window.CFIO;
+  const XCOLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+  async function templateBuf() {
+    const r = await fetch('template.xlsx', { cache: 'no-cache' }).catch(() => null) || await fetch('template.xlsx');
+    if (!r || !r.ok) throw new Error('โหลดไฟล์แม่แบบไม่ได้');
+    return r.arrayBuffer();
+  }
+  async function makeWorkbook(rows) {
+    const buf = await templateBuf();
+    return XL.fillTemplate(buf, {
+      'รายการ': { startRow: 2, cols: XCOLS, rows: rows },
+      'ผังบัญชี': { startRow: 5, cols: ['A', 'C', 'D', 'F'], rows: IO.coaRows(ST) }
+    });
+  }
+  function exportSheet() {
+    const y = today.slice(0, 4);
+    sheet(`<h3>ส่งออกเป็น Excel</h3><div class="small muted">ได้ไฟล์แบบเดียวกับแม่แบบ (มีดรอปดาวน์ ช่องตรวจ สรุปรายเดือน) แก้ใน Excel แล้วนำเข้ากลับได้</div>
+      <div class="grid2">${field('ตั้งแต่วันที่', `<input type="date" class="input" id="xFrom" value="${y}-01-01">`)}${field('ถึงวันที่', `<input type="date" class="input" id="xTo" value="${y}-12-31">`)}</div>
+      <div class="xs muted">ยอดยกมาไม่ถูกส่งออก (ตั้งในหน้าตั้งค่า) · บิลแยกหมวดส่งออกเป็นหลายแถวที่มีเลขกลุ่มบิลเดียวกัน</div>
+      <button class="btn primary" data-act="xlExportGo">ส่งออก</button>`);
+  }
+  async function exportGo() {
+    const from = $('#xFrom').value, to = $('#xTo').value;
+    if (!from || !to || from > to) { toast('ช่วงวันที่ไม่ถูกต้อง'); return; }
+    const rows = IO.txnsToRows(ST, from, to);
+    if (!rows.length) { toast('ไม่มีรายการในช่วงนี้'); return; }
+    try {
+      const blob = await makeWorkbook(rows);
+      const ok = await saveFile(blob, `cashfull-${from.replace(/-/g, '')}-${to.replace(/-/g, '')}.xlsx`, blob.type);
+      if (ok) { closeSheet(); toast(`ส่งออก ${rows.length} แถวแล้ว`); }
+    } catch (e) { toast(e.message || 'ส่งออกไม่สำเร็จ'); }
+  }
+  async function templateGo() {
+    try { const blob = await makeWorkbook([]); await saveFile(blob, 'Cashfull-import-template.xlsx', blob.type); }
+    catch (e) { toast(e.message || 'สร้างแม่แบบไม่สำเร็จ'); }
+  }
+  let pendingImport = null;
+  async function importFile(f) {
+    let rows;
+    try {
+      if (/\.csv$/i.test(f.name) || f.type === 'text/csv') rows = XL.readCSV(await f.text());
+      else rows = (await XL.readSheet(await f.arrayBuffer(), 'รายการ')).rows;
+    } catch (e) { toast(e.message || 'อ่านไฟล์ไม่ได้'); return; }
+    const res = IO.rowsToTxns(ST, rows);
+    pendingImport = res; pendingImport.skip = true;
+    importSheet();
+  }
+  function importSheet() {
+    const r = pendingImport, s = r.stats, ok = r.items.length;
+    const n = r.items.filter((i) => !(r.skip && i.dup)).length;
+    const errs = r.errors.slice(0, 30).map((e) => `<div class="kv small"><span class="muted" style="white-space:nowrap">แถว ${e.row}</span><span style="text-align:right">${esc(e.msg)}</span></div>`).join('');
+    sheet(`<h3>นำเข้ารายการ</h3>
+      ${ok ? `<div class="card col" style="gap:2px;background:var(--bg)">
+        <div class="kv"><span>ช่วงวันที่</span><span>${C.thDate(s.from, true)} – ${C.thDate(s.to, true)}</span></div>
+        <div class="kv"><span>รายรับ ${s.inc} รายการ</span><span class="n pos">${C.fmt(s.incSum)}</span></div>
+        <div class="kv"><span>รายจ่าย ${s.exp} รายการ</span><span class="n neg">${C.fmt(s.expSum)}</span></div>
+        <div class="kv"><span>โอน</span><span>${s.tr} รายการ</span></div></div>` : ''}
+      ${s.dups ? `<button class="btn row sb" data-act="xlSkip"><span class="small" style="text-align:left">ข้าม ${s.dups} รายการที่มีอยู่แล้ว<br><span class="xs muted">วันที่ ชื่อ จำนวนเงิน บัญชี ตรงกัน</span></span><span class="switch ${r.skip ? 'on' : ''}"></span></button>` : ''}
+      ${r.errors.length ? `<div class="bad" style="text-align:left">มี ${r.errors.length} แถวที่ผิด แถวเหล่านี้จะไม่ถูกนำเข้า</div><div class="card col" style="gap:0;background:var(--bg);max-height:200px;overflow:auto">${errs}${r.errors.length > 30 ? '<div class="xs muted">…</div>' : ''}</div>` : (ok ? '<div class="ok">✓ ทุกแถวถูกต้อง</div>' : '')}
+      <div class="xs muted">ออกเลขที่ IV / PV / JV ให้ตามเดือนของแต่ละรายการ · ถ้าเกิดปัญหากลางทาง จะไม่นำเข้าเลยสักรายการ</div>
+      <div class="grid2"><button class="btn" data-act="closeSheet">ยกเลิก</button><button class="btn primary" data-act="xlImportGo" ${n ? '' : 'disabled style="opacity:.5"'}>นำเข้า ${n} รายการ</button></div>`);
+  }
+  async function importGo() {
+    const r = pendingImport; if (!r) return;
+    try {
+      const out = IO.applyImport(ST, r.items, { skipDups: r.skip });
+      ST = out.state; await persist(); pendingImport = null; closeSheet(); toast(`นำเข้าแล้ว ${out.count} รายการ`); render();
+    } catch (e) { toast(e.message); }
   }
 
   // ---------- PIN / lock ----------
@@ -591,6 +735,7 @@
       else if (k === '.') { if (a.indexOf('.') < 0) a += '.'; }
       else { if (a.indexOf('.') >= 0 && a.split('.')[1].length >= 2) return; if (a.replace('.', '').length >= 10) return; a = a === '0' ? k : a + k; }
       E.amount = a; vib(5); entryRefresh();
+      const am = $('#amt'); if (am && !RM) { am.classList.remove('bump'); void am.offsetWidth; am.classList.add('bump'); }
     },
     useSug: (el) => {
       const x = ($('#sugs')._list || [])[Number(el.dataset.i)]; if (!x) return;
@@ -655,6 +800,12 @@
       $('#sheet').style.zIndex = 45;
     },
     backup: doBackup,
+    xlImport: () => $('#xlFile').click(),
+    xlExport: exportSheet,
+    xlExportGo: exportGo,
+    xlTemplate: templateGo,
+    xlSkip: () => { pendingImport.skip = !pendingImport.skip; importSheet(); },
+    xlImportGo: importGo,
     restore: () => $('#restoreFile').click(),
     restoreYes: async () => { ST = pendingRestore; pendingRestore = null; await persist(); closeSheet(); toast('กู้คืนข้อมูลแล้ว'); render(); },
     wipe: () => sheet(`<h3>ล้างข้อมูลทั้งหมด?</h3><div class="small muted" style="line-height:1.6">รายการ ผังบัญชี และการตั้งค่าทั้งหมดในเครื่องนี้จะถูกลบ ย้อนกลับไม่ได้ ควรสำรองข้อมูลก่อน</div>
@@ -690,6 +841,7 @@
   document.addEventListener('change', (e) => {
     const el = e.target.closest('[data-in]');
     if (el && !LIVE[el.dataset.in] && I[el.dataset.in]) I[el.dataset.in](el.value, el, e);
+    if (e.target.id === 'xlFile') { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); return; }
     if (e.target.id === 'restoreFile') {
       const f = e.target.files[0]; if (!f) return;
       f.text().then((txt) => {
@@ -736,14 +888,58 @@
     plus.addEventListener('pointercancel', () => { clearTimeout(timer); close(); });
   })();
 
+  // ---------- swipe left/right between tabs ----------
+  (function () {
+    const ORDER = ['home', 'list', 'acc', 'set'];
+    const view = $('#view'); let x0 = null, y0 = 0, dx = 0, lock = null, t0 = 0, swallow = 0;
+    view.addEventListener('click', (e) => { if (Date.now() - swallow < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+    const page = () => view.firstElementChild;
+    view.addEventListener('pointerdown', (e) => {
+      if (ORDER.indexOf(U.screen) < 0 || !$('#sheet').hidden || e.target.closest('input,select,textarea,.splitbox')) { x0 = null; return; }
+      x0 = e.clientX; y0 = e.clientY; dx = 0; lock = null; t0 = Date.now();
+    });
+    view.addEventListener('pointermove', (e) => {
+      if (x0 == null) return;
+      const ddx = e.clientX - x0, ddy = e.clientY - y0;
+      if (!lock) { if (Math.abs(ddx) < 10 && Math.abs(ddy) < 10) return; lock = Math.abs(ddx) > Math.abs(ddy) * 1.3 ? 'x' : 'y'; }
+      if (lock !== 'x') return;
+      const i = ORDER.indexOf(U.screen), edge = (ddx > 0 && i === 0) || (ddx < 0 && i === ORDER.length - 1);
+      dx = edge ? ddx * 0.25 : ddx;
+      if (window.CFSpace) window.CFSpace.dx = dx;
+      const p = page(); if (p) { p.style.transition = 'none'; p.style.transform = `translateX(${dx}px)`; p.style.opacity = String(1 - Math.min(0.4, Math.abs(dx) / 600)); }
+    });
+    const end = () => {
+      if (x0 == null) return; x0 = null; if (window.CFSpace) window.CFSpace.dx = 0; const p = page(); if (!p || lock !== 'x') return;
+      swallow = Date.now();
+      const i = ORDER.indexOf(U.screen), fast = Math.abs(dx) > 50 && Date.now() - t0 < 220;
+      const next = (dx < -70 || (fast && dx < 0)) ? ORDER[i + 1] : (dx > 70 || (fast && dx > 0)) ? ORDER[i - 1] : null;
+      if (!next) { p.style.transition = 'transform .25s cubic-bezier(.2,1.2,.4,1), opacity .2s'; p.style.transform = ''; p.style.opacity = ''; return; }
+      const dir = dx < 0 ? -1 : 1, w = view.clientWidth;
+      p.style.transition = 'transform .16s ease-in, opacity .16s'; p.style.transform = `translateX(${dir * w * 0.6}px)`; p.style.opacity = '0';
+      vib(6);
+      setTimeout(() => {
+        go(next);
+        const q = page(); if (!q || RM) return;
+        q.style.transition = 'none'; q.style.transform = `translateX(${-dir * w * 0.35}px)`; q.style.opacity = '0';
+        q.getBoundingClientRect();
+        q.style.transition = 'transform .28s cubic-bezier(.2,.9,.3,1), opacity .22s'; q.style.transform = ''; q.style.opacity = '';
+      }, RM ? 0 : 150);
+    };
+    view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
+  })();
+
   // ---------- splash ----------
   function playSplash() {
-    const old = $('#splash'); const sp = old.cloneNode(true); old.replaceWith(sp);
-    sp.hidden = false; sp.style.animation = '';
-    const done = () => { sp.hidden = true; };
-    sp.addEventListener('click', done);
-    sp.addEventListener('animationend', (e) => { if (e.target === sp) done(); });
-    setTimeout(done, 2700);
+    const app = $('#app'), old = $('#splash'), sp = old.cloneNode(true); old.replaceWith(sp);
+    sp.hidden = false; app.classList.add('booting');
+    let ended = false; const timers = [];
+    const arrive = () => { app.classList.remove('booting'); };
+    const finish = () => { if (ended) return; ended = true; timers.forEach(clearTimeout); sp.hidden = true; arrive(); };
+    if (RM) { timers.push(setTimeout(finish, 1400)); sp.addEventListener('click', finish); return; }
+    timers.push(setTimeout(() => { if (window.CFSpace) window.CFSpace.warp(1100); }, 1950));
+    timers.push(setTimeout(arrive, 2700));
+    timers.push(setTimeout(finish, 2800));
+    sp.addEventListener('click', () => { if (ended) return; ended = true; timers.forEach(clearTimeout); sp.hidden = true; if (window.CFSpace) window.CFSpace.warp(550); setTimeout(arrive, 250); });
   }
 
   // ---------- boot ----------
