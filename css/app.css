@@ -91,7 +91,7 @@ input,select{-webkit-appearance:none;appearance:none}
 .toast{position:absolute;left:18px;right:18px;top:calc(var(--safe-t) + 14px);z-index:30;background:#2B303B;color:var(--text);border-radius:14px;padding:12px 14px;font-size:14px;text-align:center;animation:fade .15s both}
 
 /* home */
-.brand{font-size:18px;font-weight:600;letter-spacing:.3px}
+.brand{font-size:19px;font-weight:600;letter-spacing:.3px}
 .monthbar{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:14px;padding:0 4px}
 .monthbar button{width:40px;height:38px;border:0;background:none;font-size:22px;color:var(--muted)}
 .monthbar span{font-size:14px;font-weight:500}
@@ -99,6 +99,11 @@ input,select{-webkit-appearance:none;appearance:none}
 .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
 .chart{display:block;width:100%;height:auto}
 .chart text{font-size:10px;fill:var(--muted);font-family:inherit}
+.page.home{height:100%}
+.orbitcard{flex:1 1 0;min-height:230px;display:flex;flex-direction:column;gap:6px;padding:12px 12px 10px;position:relative;overflow:hidden}
+#orbitCv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;z-index:0}
+.orbitcard>.row,.orbitinfo{position:relative;z-index:1;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.85)}
+.orbitinfo{display:flex;align-items:center;gap:8px;min-height:20px;white-space:nowrap;overflow:hidden;margin-top:auto}
 .donut-row{display:flex;align-items:center;gap:16px}
 .donut-wrap{position:relative;width:100px;height:100px;flex-shrink:0}
 .donut-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -169,6 +174,23 @@ input,select{-webkit-appearance:none;appearance:none}
 @keyframes spOut{to{opacity:0;visibility:hidden}}
 @keyframes spSuck{to{transform:scale(9) rotate(140deg);opacity:0}}
 @keyframes spGone{to{opacity:0;transform:scale(1.4);letter-spacing:12px}}
+/* living logo */
+.lg{flex-shrink:0}
+.lg-ring{transform-origin:50px 50px;animation:lgSpin 28s linear infinite}
+.lg.spin{animation:lgOnce .9s cubic-bezier(.3,.8,.3,1)}
+.lg.spin .lg-tick{stroke-dasharray:1;animation:drawl .4s ease-out .55s both}
+.lg-moon{animation:lgFloat 4s ease-in-out infinite}
+.lg-tw{animation:tw 1.8s ease-in-out infinite}
+.lg-coin{animation:lgCoin 2.1s cubic-bezier(.5,0,.8,.4) infinite}
+.lg-fw{animation:lgFw 1.8s ease-out infinite}
+.lg-drop{transform-box:fill-box;transform-origin:50% 50%;animation:lgDrop 1.4s ease-out infinite}
+@keyframes lgSpin{to{transform:rotate(360deg)}}
+@keyframes lgOnce{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(1.15)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes lgFloat{50%{transform:translateY(-3px)}}
+@keyframes tw{50%{opacity:.25}}
+@keyframes lgCoin{0%{transform:translateY(0);opacity:0}15%{opacity:1}75%{transform:translateY(52px);opacity:1}100%{transform:translateY(58px);opacity:0}}
+@keyframes lgFw{0%{transform:scale(.2);opacity:0}25%{opacity:1}70%{transform:scale(1);opacity:.9}100%{transform:scale(1.15);opacity:0}}
+@keyframes lgDrop{0%{transform:translate(0,0) scale(.6);opacity:0}30%{opacity:1}100%{transform:translate(0,10px) scale(1);opacity:0}}
 /* motion */
 .btn,.chip,.keypad button,.iconbtn,.seg button,.list-row,.taxcard,.banner,.monthbar button,button.card,.acc-h{transition:transform .12s ease,background-color .12s}
 .btn:active,.chip:active,.iconbtn:active,.taxcard:active,.banner:active,button.card:active{transform:scale(.97)}
