@@ -120,14 +120,15 @@
 
   // ---------- vouchers ----------
   const PREFIX = { exp: 'PV', inc: 'IV', tr: 'JV', ob: 'JV', adj: 'JV' };
+  // PV6911-1101 = payment voucher, BE 2569, Nov, day 11, 1st voucher of that day (per prefix).
   const voucherKey = (kind, date) => {
     const [y, m] = date.split('-').map(Number);
     return PREFIX[kind] + pad((y + 543) % 100) + pad(m);
   };
   const assignNo = (st, kind, date) => {
-    const k = voucherKey(kind, date);
-    st.counters[k] = (st.counters[k] || 0) + 1;
-    return k + '-' + String(st.counters[k]).padStart(4, '0');
+    const k = voucherKey(kind, date), day = date.slice(8, 10), ck = k + '-' + day;
+    st.counters[ck] = (st.counters[ck] || 0) + 1;
+    return ck + String(st.counters[ck]).padStart(2, '0');
   };
 
   // ---------- building journal lines from simple forms ----------
@@ -183,7 +184,7 @@
     if (editId) {
       t = st.txns.find((x) => x.id === editId);
       if (!t) throw new Error('ไม่พบรายการ');
-      if (t.kind !== kind) { t.kind = kind; t.no = assignNo(st, kind, f.date); }
+      if (t.kind !== kind || t.date !== f.date) { t.kind = kind; t.no = assignNo(st, kind, f.date); }
       Object.assign(t, { date: f.date, name: name, lines: lines, form: clone(f), edited: Date.now() });
     } else {
       t = { id: uid(), no: assignNo(st, kind, f.date), kind: kind, date: f.date, name: name, lines: lines, form: clone(f), void: false, ts: Date.now() };
