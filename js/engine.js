@@ -405,6 +405,24 @@
     };
   }
 
+  // How much should still be withheld each remaining month so the year ends even.
+  // (annual tax projected − withheld so far) ÷ months left after the last salary month.
+  function withholdingPlan(st, year) {
+    const raw = taxIncome(st, year);
+    const ms = Object.keys(raw.months).map(Number);
+    if (!ms.length) return null;
+    const last = Math.max.apply(null, ms), left = 12 - last;
+    const full = computeTax(st, year, { project: true });
+    const soFar = raw.wht / 100;
+    const whtMonths = Object.keys(raw.whtM).length;
+    const avg = whtMonths ? soFar / whtMonths : 0;
+    const need = Math.max(0, full.tax - soFar);
+    const perMonth = left > 0 ? Math.round(need / left * 100) / 100 : 0;
+    const dueIfSame = Math.round((full.tax - soFar - avg * left) * 100) / 100;
+    return { year, last, left, tax: full.tax, soFar, avg: Math.round(avg * 100) / 100, need, perMonth,
+      extra: Math.max(0, Math.round((perMonth - avg) * 100) / 100), dueIfSame, dueNow: Math.round((full.tax - soFar) * 100) / 100 };
+  }
+
   // ---------- learning / guessing ----------
   const norm = (s) => (s || '').trim().toLowerCase();
   function learn(st, kind, name, f) {
@@ -468,7 +486,7 @@
     GROUPS, DEFAULT_ACCOUNTS, TAX_TYPES, rulesFor, newState, acct, accName, groupOf, nextCode,
     PREFIX, voucherKey, buildLines, isBalanced, txnTotal, saveTxn, voidTxn, setOpening, openingOf,
     live, balance, rawBal, journal, ledger, trialBalance, balanceSheet, periodTotals, expenseByCat, flow,
-    computeTax, bracketTax, suggest, guess, findDuplicate, exportData, importData, clone, validateForm
+    computeTax, bracketTax, withholdingPlan, suggest, guess, findDuplicate, exportData, importData, clone, validateForm
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CF = api;
 })(typeof window !== 'undefined' ? window : globalThis);
