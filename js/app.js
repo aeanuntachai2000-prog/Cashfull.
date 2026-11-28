@@ -5,7 +5,7 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const S = C.toSatang;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const VERSION = '1.4.0';
+  const VERSION = '1.4.1';
   const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const CU = {}; let lastScreen = null;
   const easeOut = (x) => 1 - Math.pow(1 - x, 3);
@@ -152,7 +152,9 @@
       return { title: C.thDate(b[0].from) + ' – ' + C.thDate(b[6].from), rows: C.flow(ST, b) };
     }
     const ym = U.rg === 'this' ? U.month : C.shiftMonth(U.month, -1);
-    return { title: C.thMonth(ym) + ' (รายสัปดาห์)', rows: C.flow(ST, weekBuckets(ym)) };
+    const last = Number(C.monthEnd(ym).slice(8)), b = [];
+    for (let d = 1; d <= last; d++) { const ds = ym + '-' + String(d).padStart(2, '0'); b.push({ label: String(d), from: ds, to: ds }); }
+    return { title: C.thMonth(ym) + ' (รายวัน)', rows: C.flow(ST, b) };
   }
   function chartSVG(rows, type) {
     const W = 320, H = 98, top = 6, base = 80, ph = base - top, n = rows.length, cw = W / n;
@@ -167,19 +169,28 @@
       g += `<polyline class="gl" style="animation-delay:.1s" pathLength="1" points="${pts('exp')}" fill="none" stroke="#E5534B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
       rows.forEach((r, i) => {
         const dl = `style="animation-delay:${(0.1 + i / n * 0.7).toFixed(2)}s"`;
-        g += `<circle class="gd" ${dl} cx="${(i + 0.5) * cw}" cy="${y(r.inc)}" r="3.2" fill="#0E9F6E"/><circle class="gd" ${dl} cx="${(i + 0.5) * cw}" cy="${y(r.exp)}" r="3.2" fill="#E5534B"/>`;
+        const rr = n > 10 ? 1.8 : 3.2;
+        g += `<circle class="gd" ${dl} cx="${(i + 0.5) * cw}" cy="${y(r.inc)}" r="${rr}" fill="#0E9F6E"/><circle class="gd" ${dl} cx="${(i + 0.5) * cw}" cy="${y(r.exp)}" r="${rr}" fill="#E5534B"/>`;
       });
     } else {
-      const bw = Math.min(14, cw * 0.32);
+      const bw = n > 10 ? Math.max(1.6, cw * 0.36) : Math.min(14, cw * 0.32);
       rows.forEach((r, i) => {
         const cx = (i + 0.5) * cw;
         const hi = r.inc > 0 ? Math.max(2, base - y(r.inc)) : 0, he = r.exp > 0 ? Math.max(2, base - y(r.exp)) : 0;
-        const dl = ` style="animation-delay:${(i * 0.05).toFixed(2)}s"`;
-        if (hi) g += `<rect class="gb"${dl} x="${cx - bw - 1}" y="${base - hi}" width="${bw}" height="${hi}" rx="2.5" fill="#0E9F6E"/>`;
-        if (he) g += `<rect class="gb"${dl} x="${cx + 1}" y="${base - he}" width="${bw}" height="${he}" rx="2.5" fill="#E5534B"/>`;
+        const dl = ` style="animation-delay:${(i * (n > 10 ? 0.015 : 0.05)).toFixed(3)}s"`;
+        const gap = n > 10 ? 0.4 : 1, rx = n > 10 ? 1 : 2.5;
+        if (hi) g += `<rect class="gb"${dl} x="${cx - bw - gap}" y="${base - hi}" width="${bw}" height="${hi}" rx="${rx}" fill="#0E9F6E"/>`;
+        if (he) g += `<rect class="gb"${dl} x="${cx + gap}" y="${base - he}" width="${bw}" height="${he}" rx="${rx}" fill="#E5534B"/>`;
       });
     }
-    rows.forEach((r, i) => { g += `<text x="${(i + 0.5) * cw}" y="${H - 6}" text-anchor="middle">${esc(r.label)}</text>`; });
+    const many = n > 10;
+    rows.forEach((r, i) => {
+      const d = i + 1;
+      if (!many || d === 1 || d % 5 === 0 || d === n) {
+        if (many && d === n && n % 5 !== 0 && n - Math.floor(n / 5) * 5 < 3) return; // avoid crowding e.g. 30 & 31
+        g += `<text x="${(i + 0.5) * cw}" y="${H - 6}" text-anchor="middle">${esc(r.label)}</text>`;
+      }
+    });
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟเงินเข้าและเงินออก">${g}</svg>`;
   }
   const PALETTE = ['#3DD598', '#5B82FF', '#E8833A', '#C2AEFF', '#6B7280'];
