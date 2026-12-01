@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09060F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SYSTEM">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<title>SYSTEM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#09060F;--panel:#140D26;--card:#0F0A1C;--line:#2B1A4F;--deep:#6B2FD6;--accent:#9468F0;--text:#F0EAFF;--muted:#A99CC6;--warn:#FF9A62;--track:#21173A;--btn:#1D1040}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:'Chakra Petch',system-ui,-apple-system,'Sukhumvit Set',sans-serif}
+button,input{font-family:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+#app{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+header{padding:calc(env(safe-area-inset-top) + 14px) 20px 12px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sys{font-size:13px;letter-spacing:3px;color:var(--accent);font-weight:600}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.rank{width:62px;height:62px;border:2px solid var(--deep);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+.rank b{font-size:28px;line-height:1;color:var(--accent)}
+.bar{height:6px;background:var(--track);border-radius:3px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--deep)}
+.bar.big{height:8px}
+nav{display:flex;border-bottom:1px solid var(--line)}
+nav button{flex:1;height:46px;background:none;border:none;border-bottom:2px solid transparent;font-size:14px;font-weight:600;color:var(--muted)}
+nav button.on{color:var(--text);border-bottom-color:var(--deep)}
+main{flex:1;overflow-y:auto;padding:16px 20px calc(env(safe-area-inset-bottom) + 28px);display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card);display:flex;flex-direction:column;gap:8px}
+.card.panel{background:var(--panel)}
+.card.warn{border-color:var(--warn)}
+.card.on{border-color:var(--deep)}
+.label{font-size:12px;letter-spacing:1px;color:var(--accent)}
+.label.warn{color:var(--warn)}
+.btn{height:46px;border-radius:8px;border:none;background:var(--deep);color:#fff;font-size:15px;font-weight:700;width:100%}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:500}
+.btn.warnb{background:none;border:1px solid var(--warn);color:var(--warn);font-size:14px}
+.sq{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--btn);font-size:18px;flex:none}
+.pill{min-width:60px;height:44px;border-radius:8px;border:1px solid var(--deep);background:var(--btn);font-size:15px;font-weight:600;padding:0 10px;flex:none}
+.num{width:72px;height:44px;border-radius:8px;border:1px solid var(--line);background:#0B0716;text-align:center;font-size:16px}
+.seg{height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:none;font-size:14px}
+.seg.on{border-color:var(--deep);background:#24164A}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.big{font-size:22px;font-weight:700}
+.chip{min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid;background:var(--panel);display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.ladder{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center}
+#pop{position:fixed;inset:0;background:rgba(5,2,10,.9);display:flex;align-items:center;justify-content:center;padding:28px;z-index:10}
+#pop .box{width:100%;max-width:380px;border:1px solid var(--accent);border-radius:12px;background:#130B24;padding:24px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
+.pre{white-space:pre-line}
+.field{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.field>div:first-child{display:flex;flex-direction:column;gap:1px;min-width:0}
+.onb{padding:calc(env(safe-area-inset-top) + 28px) 22px 40px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;height:100%}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+var KEY = 'system-app-v1';
+var S_RP = 182500, EXP_LV = 300;
+var RANKS = [
+  { r: 'E', rp: 0, pct: 0 }, { r: 'D', rp: 6000, pct: 35 }, { r: 'C', rp: 18000, pct: 50 },
+  { r: 'B', rp: 45000, pct: 70 }, { r: 'A', rp: 100000, pct: 85 }, { r: 'S', rp: 182500, pct: 100 }
+];
+var Q = [
+  { id: 'push', name: 'วิดพื้น', unit: 'ครั้ง', target: 100, step: 10 },
+  { id: 'sit', name: 'ซิทอัพ', unit: 'ครั้ง', target: 100, step: 10 },
+  { id: 'squat', name: 'สควอท', unit: 'ครั้ง', target: 100, step: 10 },
+  { id: 'run', name: 'วิ่ง', unit: 'กม.', target: 10, step: 1 }
+];
+var STATS = [{ key: 'STR', name: 'พลัง' }, { key: 'VIT', name: 'ความอึด' }, { key: 'AGI', name: 'หัวใจและปอด' }, { key: 'SEN', name: 'วินัย' }];
+var RAR = { c: { n: 'ทั่วไป', col: '#B8ADD6', fx: 1 }, r: { n: 'หายาก', col: '#5FB0FF', fx: 2 }, e: { n: 'มหากาพย์', col: '#C08CFF', fx: 3 }, l: { n: 'ตำนาน', col: '#FFB648', fx: 5 } };
+var FAMS = [
+  { id: 'streak', name: 'ผ่านเควสติดกัน', stat: 'SEN', m: function (s) { return s.bestStreak; }, t: [[3, 'ผู้เริ่มก้าว', 'c'], [7, 'ผู้ไม่ขาดสักวัน', 'c'], [14, 'ผู้ยืนหยัด', 'r'], [30, 'ผู้มีวินัยเหล็ก', 'r'], [60, 'ผู้ไม่หวั่นไหว', 'e'], [100, 'ร้อยวันไม่ถอย', 'e'], [180, 'ครึ่งปีแห่งเงา', 'e'], [365, 'หนึ่งปีไม่เคยหยุด', 'l'], [730, 'สองปีแห่งการฝึก', 'l'], [1095, 'ผู้ข้ามกาลเวลา', 'l'], [1825, 'ราชาแห่งวินัย', 'l']] },
+  { id: 'push', name: 'วิดพื้นสะสม', stat: 'STR', m: function (s) { return s.tot.push; }, t: [[100, 'ผู้เริ่มวิดพื้น', 'c'], [1000, 'แขนแกร่ง', 'c'], [5000, 'แขนเหล็ก', 'r'], [10000, 'แขนเหล็กกล้า', 'r'], [25000, 'กำปั้นทลายหิน', 'e'], [50000, 'แขนพันศึก', 'e'], [100000, 'แขนแห่งตำนาน', 'l'], [182500, 'ผู้วิดพื้นนิรันดร์', 'l']] },
+  { id: 'sit', name: 'ซิทอัพสะสม', stat: 'VIT', m: function (s) { return s.tot.sit; }, t: [[100, 'ผู้เริ่มบริหารแกน', 'c'], [1000, 'แกนกลางมั่นคง', 'c'], [5000, 'ท้องหิน', 'r'], [10000, 'แกนเหล็ก', 'r'], [50000, 'แกนไม่สั่นคลอน', 'e'], [100000, 'แกนแห่งตำนาน', 'l']] },
+  { id: 'squat', name: 'สควอทสะสม', stat: 'STR', m: function (s) { return s.tot.squat; }, t: [[100, 'ขาเริ่มแกร่ง', 'c'], [1000, 'ขาแกร่ง', 'c'], [5000, 'ขาเหล็ก', 'r'], [10000, 'ฐานมั่น', 'r'], [50000, 'ขาแบกภูเขา', 'e'], [100000, 'ขาแห่งตำนาน', 'l']] },
+  { id: 'run', name: 'ระยะวิ่งสะสม', stat: 'AGI', m: function (s) { return s.tot.run; }, t: [[10, 'ก้าวแรกของนักวิ่ง', 'c'], [50, 'นักวิ่งหน้าใหม่', 'c'], [100, 'ร้อยกิโลแรก', 'r'], [500, 'นักวิ่งไร้เงา', 'r'], [1000, 'พันกิโลไม่หยุด', 'e'], [1650, 'วิ่งสุดด้ามขวาน', 'e'], [5000, 'ผู้วิ่งข้ามทวีป', 'l'], [10000, 'หมื่นกิโลแห่งตำนาน', 'l'], [18250, 'ผู้วิ่งไม่รู้จบ', 'l']] },
+  { id: 'perfect', name: 'วันที่ทำครบ 100%', stat: 'ALL', m: function (s) { return s.perfect; }, t: [[1, 'ผู้สืบทอดเควส', 'r'], [7, 'สัปดาห์สมบูรณ์แบบ', 'r'], [30, 'เดือนแห่งความสมบูรณ์', 'e'], [100, 'ร้อยวันไร้ที่ติ', 'e'], [365, 'ปีแห่งความสมบูรณ์', 'l'], [1000, 'ผู้ไร้ข้อบกพร่อง', 'l']] },
+  { id: 'over', name: 'วันที่ทำเกินขีดจำกัด', stat: 'STR', m: function (s) { return s.over; }, t: [[1, 'ผู้ทลายขีดจำกัด', 'r'], [10, 'ผู้ข้ามขีดจำกัด', 'r'], [50, 'ไร้ขีดจำกัด', 'e'], [100, 'ร้อยครั้งเหนือขีดจำกัด', 'e'], [365, 'ผู้อยู่เหนือขีดจำกัด', 'l']] },
+  { id: 'rank', name: 'แรงก์', stat: 'ALL', m: function (s) { return s.rank; }, t: [[1, 'นักล่าระดับ D', 'r'], [2, 'นักล่าระดับ C', 'r'], [3, 'นักล่าระดับ B', 'e'], [4, 'นักล่าระดับ A', 'e'], [5, 'ผู้ถูกเลือก', 'l']] },
+  { id: 'improve', name: 'ทำได้ดีกว่าเมื่อวานติดกัน', stat: 'ALL', m: function (s) { return s.bestUp; }, t: [[3, 'ผู้ไต่ขึ้นทีละขั้น', 'c'], [7, 'ผู้ก้าวหน้าไม่หยุด', 'r'], [14, 'ผู้เติบโตทุกวัน', 'e']] },
+  { id: 'comeback', name: 'ลุกขึ้นหลังโดน Penalty', stat: 'VIT', m: function (s) { return s.comebacks; }, t: [[1, 'ผู้ลุกขึ้นใหม่', 'c'], [5, 'ผู้ล้มแล้วลุก', 'r'], [20, 'ผู้ไม่มีวันยอมแพ้', 'e']] },
+  { id: 'days', name: 'วันที่ส่งเควสทั้งหมด', stat: 'SEN', m: function (s) { return s.daysDone; }, t: [[50, 'ผู้มาฝึกประจำ', 'c'], [100, 'ร้อยวันแห่งการฝึก', 'r'], [500, 'ห้าร้อยวันแห่งการฝึก', 'e'], [1000, 'พันวันแห่งการฝึก', 'l']] },
+  { id: 'level', name: 'เลเวล', stat: 'ALL', m: function (s) { return s.level; }, t: [[10, 'ผู้ฝึกตน', 'c'], [25, 'ผู้แข็งแกร่ง', 'r'], [50, 'ผู้เหนือมนุษย์', 'e'], [75, 'ผู้ใกล้จุดสูงสุด', 'e'], [100, 'ผู้อยู่บนจุดสูงสุด', 'l']] },
+  { id: 'early', name: 'ส่งเควสก่อน 6 โมงเช้า', stat: 'AGI', m: function (s) { return s.early; }, t: [[1, 'นักล่ายามรุ่ง', 'c'], [30, 'ผู้ตื่นก่อนตะวัน', 'r'], [100, 'เจ้าแห่งรุ่งอรุณ', 'e']] },
+  { id: 'special', name: 'โอกาสพิเศษ', stat: 'ALL', flags: true, t: [['night', 'นักล่ายามดึก', 'c'], ['newyear', 'ผู้เริ่มปีด้วยเหงื่อ', 'r'], ['songkran', 'นักล่าวันสงกรานต์', 'r'], ['abyss', 'ผู้กลับจากเหว', 'e']] }
+];
+// เกณฑ์มาตรฐาน ช่วงอายุ 20-29, 30-39, 40-49, 50-59, 60+
+// วิดพื้น/สควอท: ขอบล่างของระดับ แย่/ต่ำกว่าเฉลี่ย/เฉลี่ย/ดีกว่าเฉลี่ย/ดี/ดีเยี่ยม (topendsports) · ซิทอัพ 1 นาที & VO2max: Cooper Institute
+var NORM = {
+  push: { M: [[4, 10, 17, 30, 39, 48], [2, 8, 13, 25, 34, 42], [1, 6, 11, 21, 28, 35], [1, 5, 9, 18, 25, 32], [1, 3, 6, 17, 24, 31]],
+          F: [[1, 5, 9, 14, 24, 33], [1, 3, 7, 13, 21, 29], [1, 2, 5, 10, 15, 21], [1, 2, 4, 9, 13, 17], [1, 2, 3, 6, 10, 13]] },
+  squat: { M: [[21, 24, 27, 30, 33, 35], [18, 21, 24, 27, 30, 33], [15, 18, 21, 24, 27, 30], [12, 15, 18, 21, 24, 27], [9, 12, 15, 18, 21, 24]],
+           F: [[15, 18, 21, 24, 27, 30], [12, 15, 18, 21, 24, 27], [9, 12, 15, 18, 21, 24], [6, 9, 12, 15, 18, 21], [3, 6, 9, 12, 15, 18]] },
+  sit: { M: [[27, 35, 40, 46, 55], [23, 31, 36, 42, 51], [17, 26, 31, 37, 47], [12, 20, 26, 33, 43], [7, 16, 20, 28, 39]],
+         F: [[18, 28, 35, 42, 51], [11, 21, 27, 33, 42], [7, 16, 22, 28, 38], [5, 11, 17, 22, 30], [0, 4, 8, 15, 28]] },
+  vo2: { M: [[41.7, 45.4, 51.1, 55.4], [40.5, 44, 48.3, 54], [38.5, 42.4, 46.4, 52.5], [35.6, 39.2, 43.4, 48.9], [32.3, 35.5, 39.5, 45.7]],
+         F: [[36.1, 39.5, 43.9, 49.6], [34.4, 37.8, 42.4, 47.4], [33, 36.3, 39.7, 45.3], [30.1, 33, 36.7, 41.1], [27.5, 30, 33, 37.8]] }
+};
+var FIELDS = [
+  { id: 'push', label: 'วิดพื้นติดกันสูงสุด', hint: 'ครั้ง · ทำจนหมดแรง ไม่พัก' },
+  { id: 'squat', label: 'สควอทติดกันจนหมดแรง', hint: 'ครั้ง' },
+  { id: 'sit', label: 'ซิทอัพใน 1 นาที', hint: 'ครั้ง' },
+  { id: 'cooper', label: 'วิ่งให้ไกลสุดใน 12 นาที', hint: 'เมตร · ใช้คำนวณ VO2max' }
+];
+
+/* ---------- helpers ---------- */
+function band(age) { return age < 30 ? 0 : age < 40 ? 1 : age < 50 ? 2 : age < 60 ? 3 : 4; }
+function interp(v, pts) {
+  if (v <= pts[0][0]) return pts[0][1];
+  for (var i = 1; i < pts.length; i++) {
+    var a = pts[i - 1], b = pts[i];
+    if (b[0] <= a[0]) continue;
+    if (v <= b[0]) return a[1] + (v - a[0]) / (b[0] - a[0]) * (b[1] - a[1]);
+  }
+  return 99;
+}
+function pctBands(v, b) { return interp(v, [[0, 0], [b[0], 5], [b[1], 15], [b[2], 30], [b[3], 55], [b[4], 75], [b[5], 90], [b[5] * 1.3 + 1, 99]]); }
+function pctSit(v, p) { return interp(v, [[0, 0], [p[0], 5], [p[1], 25], [p[2], 50], [p[3], 75], [p[4], 95], [p[4] * 1.2, 99]]); }
+function pctVo2(v, p) { return interp(v, [[p[0] * 0.6, 0], [p[0], 40], [p[1], 60], [p[2], 80], [p[3], 95], [p[3] * 1.1, 99]]); }
+function vo2Of(m) { return Math.max(0, (m - 504.9) / 44.73); }
+function rate(p) { return p >= 90 ? 'ดีเยี่ยม' : p >= 75 ? 'ดี' : p >= 55 ? 'ดีกว่าค่าเฉลี่ย' : p >= 30 ? 'ปานกลาง' : p >= 15 ? 'ต่ำกว่าค่าเฉลี่ย' : 'ต้องปรับปรุง'; }
+function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+function zero() { return { push: 0, sit: 0, squat: 0, run: 0 }; }
+function p2(n) { return String(n).padStart(2, '0'); }
+function dkey(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function parseKey(k) { var a = k.split('-').map(Number); return new Date(a[0], a[1] - 1, a[2]); }
+function addDays(k, n) { var d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); }
+function daysBetween(a, b) { return Math.round((parseKey(b) - parseKey(a)) / 864e5); }
+function num(v, max) { v = parseFloat(v); if (!isFinite(v) || v < 0) v = 0; return max ? Math.min(max, v) : v; }
+
+function calc(s) {
+  var g = s.profile.sex, b = band(s.profile.age), m = s.meas;
+  var pPush = pctBands(m.push, NORM.push[g][b]), pSquat = pctBands(m.squat, NORM.squat[g][b]);
+  var vo2 = vo2Of(m.cooper), l30 = s.passLog.slice(-30), l365 = s.passLog.slice(-365);
+  var r30 = l30.length ? sum(l30) / l30.length : 0, r365 = l365.length ? sum(l365) / l365.length : 0;
+  return {
+    STR: Math.round((pPush + pSquat) / 2), VIT: Math.round(pctSit(m.sit, NORM.sit[g][b])),
+    AGI: Math.round(pctVo2(vo2, NORM.vo2[g][b])), SEN: Math.round(100 * (0.7 * r30 + 0.3 * r365)),
+    vo2: vo2, pPush: Math.round(pPush), pSquat: Math.round(pSquat),
+    pass30: sum(l30) + '/' + l30.length, pass365: sum(l365) + '/' + l365.length
+  };
+}
+function owned(s) {
+  var out = [];
+  FAMS.forEach(function (f) { f.t.forEach(function (t, i) { if (f.flags ? s.flags[t[0]] : f.m(s) >= t[0]) out.push(f.id + ':' + i); }); });
+  return out;
+}
+function tierOf(key) {
+  var p = key.split(':'), f = FAMS.find(function (x) { return x.id === p[0]; });
+  return f && f.t[+p[1]] ? { f: f, t: f.t[+p[1]] } : null;
+}
+function todayCalc(p) {
+  var a = 0, b = 0;
+  Q.forEach(function (q) { var r = p[q.id] / q.target; a += Math.min(r, 1); b += Math.min(r, 2); });
+  return { pct: Math.round(a / Q.length * 100), rp: Math.round(b / Q.length * 100) };
+}
+
+/* ---------- state ---------- */
+var S = null;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+var ui = { tab: 'quest', pops: [], assess: null, resetArm: false, ob: { sex: 'M', age: 30, push: '', squat: '', sit: '', cooper: '' } };
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+function newState(ob) {
+  var t = dkey(new Date());
+  return { v: 1, start: t, profile: { sex: ob.sex, age: ob.age }, meas: { push: num(ob.push), squat: num(ob.squat), sit: num(ob.sit), cooper: num(ob.cooper) },
+    lastAssess: t, rank: 0, rp: 0, level: 1, exp: 0, hist: [], lastPct: 0, streak: 0, bestStreak: 0, up: 0, bestUp: 0,
+    penalty: false, miss: 0, tot: zero(), perfect: 0, over: 0, comebacks: 0, daysDone: 0, early: 0, flags: {}, passLog: [], worn: null,
+    cur: { date: t, prog: zero(), submitted: false, result: null } };
+}
+
+/* ---------- game logic ---------- */
+function finish(pass, gain, pct, skipped, dateK, prog) {
+  var s = S, before = owned(s), now = new Date();
+  var streak = pass ? s.streak + 1 : 0, up = pass && pct > s.lastPct ? s.up + 1 : 0;
+  var next = RANKS[s.rank + 1], rankUp = '';
+  s.rp += gain;
+  if (next && s.rp >= next.rp && pct >= next.pct) { rankUp = 'RANK UP!  ' + RANKS[s.rank].r + ' → ' + next.r; s.rank += 1; }
+  s.exp += gain; var lvUp = false;
+  while (s.exp >= EXP_LV) { s.exp -= EXP_LV; s.level += 1; lvUp = true; }
+  if (!skipped) Q.forEach(function (q) { s.tot[q.id] = Math.round((s.tot[q.id] + prog[q.id]) * 10) / 10; });
+  var d = parseKey(dateK), hr = now.getHours(), live = !skipped && dateK === dkey(now);
+  if (live && hr >= 22) s.flags.night = true;
+  if (!skipped && d.getMonth() === 0 && d.getDate() === 1) s.flags.newyear = true;
+  if (!skipped && d.getMonth() === 3 && d.getDate() >= 13 && d.getDate() <= 15) s.flags.songkran = true;
+  if (pass && s.miss >= 7) s.flags.abyss = true;
+  if (pass && s.penalty) s.comebacks += 1;
+  s.hist = s.hist.concat([gain]).slice(-30);
+  s.passLog = s.passLog.concat([pass ? 1 : 0]).slice(-365);
+  if (!skipped) s.lastPct = pct;
+  s.streak = streak; s.bestStreak = Math.max(s.bestStreak, streak); s.up = up; s.bestUp = Math.max(s.bestUp, up);
+  s.penalty = !pass; s.miss = pass ? 0 : s.miss + 1;
+  if (pct >= 100) s.perfect += 1;
+  if (gain > 100) s.over += 1;
+  if (!skipped) s.daysDone += 1;
+  if (live && hr < 6) s.early += 1;
+  var got = owned(s).filter(function (k) { return before.indexOf(k) < 0; }).map(function (k) { return tierOf(k).t[1]; });
+  var lines = got.slice(0, 4).map(function (n) { return 'ได้รับฉายาใหม่: ' + n; });
+  if (got.length > 4) lines.push('และอีก ' + (got.length - 4) + ' ฉายา');
+  if (lvUp) lines.unshift('LEVEL UP! Lv.' + s.level);
+  return { title: rankUp || (pass ? 'เควสสำเร็จ' : 'PENALTY'), line2: lines.join('\n'), color: pass ? '#9468F0' : '#FF9A62', rankUp: !!rankUp };
+}
+function settleDay(c) {
+  var td = todayCalc(c.prog);
+  if (td.pct > 0) {
+    var pass = td.pct >= S.lastPct, gain = pass ? td.rp : Math.round(td.rp / 2);
+    var r = finish(pass, gain, td.pct, false, c.date, c.prog);
+    r.line1 = 'ส่งอัตโนมัติเมื่อหมดวัน · ทำได้ ' + td.pct + '% · RP +' + gain;
+    return r;
+  }
+  return finish(false, 0, 0, true, c.date, zero());
+}
+function processDays() {
+  if (!S) return false;
+  var t = dkey(new Date());
+  if (S.cur.date >= t) return false;
+  var missed = 0, extra = [];
+  if (!S.cur.submitted) {
+    var r = settleDay(S.cur);
+    if (r.line1) extra.push(r); else missed++;
+  }
+  var gap = daysBetween(S.cur.date, t) - 1;
+  if (gap > 400) { S.passLog = S.passLog.concat(new Array(Math.min(gap, 365)).fill(0)).slice(-365); S.hist = []; S.streak = 0; S.penalty = true; S.miss += gap; missed += gap; gap = 0; }
+  for (var i = 1; i <= gap; i++) { finish(false, 0, 0, true, addDays(S.cur.date, i), zero()); missed++; }
+  S.cur = { date: t, prog: zero(), submitted: false, result: null };
+  extra.forEach(function (r) { ui.pops.push(r); });
+  if (missed) ui.pops.push({ title: 'PENALTY', line1: 'ขาดเควสไป ' + missed + ' วัน', line2: 'SEN ลดลง · ผ่านเควสวันนี้เพื่อลบสถานะ Penalty', color: '#FF9A62' });
+  save();
+  return true;
+}
+function claim() {
+  var td = todayCalc(S.cur.prog);
+  if (td.pct === 0 || S.cur.submitted) return;
+  var pass = td.pct >= S.lastPct, gain = pass ? td.rp : Math.round(td.rp / 2);
+  var r = finish(pass, gain, td.pct, false, S.cur.date, S.cur.prog);
+  r.line1 = pass ? 'ทำได้ ' + td.pct + '% · ได้รับ RP +' + gain : 'ทำได้ ' + td.pct + '% ต่ำกว่าเมื่อวาน · RP +' + gain + ' (ครึ่งเดียว) · SEN ลดลง';
+  S.cur.submitted = true; S.cur.result = { pct: td.pct, gain: gain, pass: pass };
+  ui.pops.push(r); save(); render();
+}
+
+/* ---------- views ---------- */
+function bar(pct, big) { return '<div class="bar' + (big ? ' big' : '') + '"><i style="width:' + Math.max(0, Math.min(100, pct)) + '%"></i></div>'; }
+function timerText() {
+  var d = new Date(), m = new Date(); m.setHours(24, 0, 0, 0);
+  var r = Math.max(0, Math.floor((m - d) / 1000));
+  return p2(Math.floor(r / 3600)) + ':' + p2(Math.floor(r % 3600 / 60)) + ':' + p2(r % 60);
+}
+function header() {
+  var worn = S.worn ? tierOf(S.worn) : null;
+  var dayNo = daysBetween(S.start, S.cur.date) + 1;
+  return '<header><div class="row"><span class="sys">[ SYSTEM ]</span><span class="small muted">วันที่ ' + dayNo + ' · ต่อเนื่อง ' + S.streak + ' วัน</span></div>' +
+    '<div style="display:flex;align-items:flex-end;gap:14px"><div class="rank"><span class="small muted" style="font-size:11px">RANK</span><b>' + RANKS[S.rank].r + '</b></div>' +
+    '<div style="flex:1;display:flex;flex-direction:column;gap:5px;min-width:0"><span class="small" style="color:' + (worn ? RAR[worn.t[2]].col : '#A99CC6') + '">ฉายา: ' + (worn ? worn.t[1] : 'ยังไม่ได้สวม') + '</span>' +
+    '<div class="row" style="align-items:baseline"><span style="font-size:24px;font-weight:700">Lv. ' + S.level + '</span><span class="small muted">' + fmt(S.rp) + ' RP</span></div>' +
+    bar(S.exp / EXP_LV * 100, true) + '</div></div></header>';
+}
+function tabs() {
+  return '<nav>' + [['quest', 'เควส'], ['rank', 'แรงก์'], ['title', 'ฉายา'], ['status', 'สเตตัส']].map(function (x) {
+    return '<button data-act="tab" data-v="' + x[0] + '" class="' + (ui.tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+  }).join('') + '</nav>';
+}
+function questView() {
+  var c = S.cur, td = todayCalc(c.prog), done = c.submitted;
+  var h = '<div class="card panel' + (S.penalty ? ' warn' : '') + '" style="gap:4px"><span class="label">[ เควสประจำวัน ] เกณฑ์เดียวตลอดไป</span>' +
+    '<span style="font-size:14px">ผ่านเมื่อทำได้ ≥ ' + S.lastPct + '% (เท่าเมื่อวาน)</span>' +
+    (S.penalty ? '<span style="font-size:13px;color:var(--warn)">PENALTY: เมื่อวานไม่ผ่าน ผ่านวันนี้เพื่อลบสถานะ</span>' : '') +
+    '<span style="font-size:13px" class="muted">เหลือเวลา <span id="timer">' + timerText() + '</span> · ไม่กดส่ง ระบบจะส่งให้เองตอนเที่ยงคืน</span></div>';
+  if (done) {
+    var r = c.result;
+    h += '<div class="card on"><span class="label">ส่งเควสวันนี้แล้ว</span><span class="big">' + r.pct + '% · RP +' + r.gain + '</span><span class="small muted">' + (r.pass ? 'ผ่านเกณฑ์ เจอกันพรุ่งนี้' : 'ต่ำกว่าเมื่อวาน พรุ่งนี้เอาใหม่') + '</span></div>';
+  }
+  Q.forEach(function (q) {
+    var cur = c.prog[q.id], ok = cur >= q.target;
+    h += '<div class="card' + (ok ? ' on' : '') + '"><div class="row"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:16px;font-weight:600">' + q.name + '</span>' +
+      '<span class="small muted">' + cur + ' / ' + q.target + ' ' + q.unit + (cur > q.target ? ' <span style="color:var(--accent)">+' + Math.round((cur / q.target - 1) * 100) + '%</span>' : '') + '</span></div>' +
+      (done ? '' : '<div style="display:flex;gap:6px;align-items:center"><input class="num" type="number" inputmode="decimal" min="0" step="any" aria-label="' + q.name + ' จำนวน" data-in="prog" data-k="' + q.id + '" value="' + cur + '">' +
+        '<button class="pill" data-act="add" data-k="' + q.id + '" aria-label="เพิ่ม ' + q.name + '">+' + q.step + '</button></div>') +
+      '</div>' + bar(cur / q.target * 100) + '</div>';
+  });
+  h += '<div class="grid2"><div class="card" style="gap:2px"><span class="small muted">ทำได้วันนี้</span><span class="big" style="color:' + (td.pct >= S.lastPct ? 'var(--accent)' : 'var(--warn)') + '">' + td.pct + '%</span></div>' +
+    '<div class="card" style="gap:2px"><span class="small muted">RP วันนี้ (สูงสุด 200)</span><span class="big">' + td.rp + '</span></div></div>';
+  if (!done) h += '<button class="btn" data-act="claim"' + (td.pct === 0 ? ' disabled' : '') + '>ส่งเควสวันนี้</button>';
+  return h;
+}
+function rankView() {
+  var avg = S.hist.length ? sum(S.hist) / S.hist.length : 0, left = Math.max(0, S_RP - S.rp);
+  var days = avg > 0 ? Math.ceil(left / avg) : Infinity, eta = 'ยังคำนวณไม่ได้';
+  if (isFinite(days)) { var d = new Date(); d.setDate(d.getDate() + days); eta = d.toLocaleDateString('th-TH', { month: 'short', year: 'numeric' }); }
+  var h = '<div class="card panel"><span class="label">คาดว่าจะถึงแรงก์ S</span><span style="font-size:26px;font-weight:700">' + eta + '</span>' +
+    '<span style="font-size:13px" class="muted">' + (isFinite(days) ? 'อีก ' + (days / 365).toFixed(1) + ' ปี · ' : '') + 'เฉลี่ย ' + Math.round(avg) + ' RP/วัน (30 วันล่าสุด)</span>' +
+    '<span style="font-size:13px" class="muted">ถ้าทำเควสครบ 100% ทุกวัน: อีก ' + (left / 100 / 365).toFixed(1) + ' ปี</span>' +
+    bar(S.rp / S_RP * 100, true) + '<span class="small muted">' + fmt(S.rp) + ' / 182,500 RP</span></div>' +
+    '<span style="font-size:13px" class="muted">เลื่อนแรงก์อัตโนมัติเมื่อ RP ถึงเกณฑ์ และส่งเควสวันที่ทำได้ถึง % ที่กำหนด</span>';
+  RANKS.forEach(function (R, i) {
+    var col = i === S.rank ? 'var(--accent)' : 'var(--muted)';
+    h += '<div class="card' + (i === S.rank ? ' on' : '') + '"><div class="ladder"><span style="font-size:22px;font-weight:700;color:' + col + '">' + R.r + '</span>' +
+      '<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px">' + (i === 0 ? 'จุดเริ่มต้น' : fmt(R.rp) + ' RP + ทำได้ ≥' + R.pct + '% ในวันเดียว') + '</span>' +
+      (i ? '<span class="small muted">ถ้าทำครบทุกวัน ~' + (R.rp / 100 / 365).toFixed(1) + ' ปี</span>' : '') + '</div>' +
+      '<span class="small" style="color:' + col + '">' + (i < S.rank ? 'ผ่านแล้ว' : i === S.rank ? 'ปัจจุบัน' : 'ล็อก') + '</span></div></div>';
+  });
+  return h;
+}
+function titleView() {
+  var own = owned(S);
+  var h = '<div class="card panel"><span class="big">ฉายาที่ได้รับ ' + own.length + '</span>' +
+    '<span style="font-size:13px;color:#C9BEE6">ระบบจะมอบฉายาให้เมื่อคุณทำบางสิ่งสำเร็จ ไม่มีใครรู้ว่ามีฉายาอะไรอยู่บ้าง</span>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px"><span style="color:#B8ADD6">ทั่วไป</span><span style="color:#5FB0FF">หายาก</span><span style="color:#C08CFF">มหากาพย์</span><span style="color:#FFB648">ตำนาน</span></div>' +
+    '<span class="small muted">แตะฉายาเพื่อสวม · โบนัสแสดงในหน้าสเตตัส</span></div>';
+  if (!own.length) h += '<div class="card"><span class="muted" style="font-size:14px">ยังไม่มีฉายา ส่งเควสวันแรกแล้วรอดูว่าระบบจะมอบอะไรให้</span></div>';
+  FAMS.forEach(function (f) {
+    var chips = '';
+    f.t.forEach(function (t, i) {
+      var key = f.id + ':' + i; if (own.indexOf(key) < 0) return;
+      var R = RAR[t[2]], worn = S.worn === key;
+      chips += '<button class="chip" data-act="wear" data-k="' + key + '" style="border-color:' + (worn ? '#F0EAFF' : R.col) + ';background:' + (worn ? '#24164A' : 'var(--panel)') + '">' +
+        '<span style="font-size:13px;font-weight:600;color:' + R.col + '">' + t[1] + '</span><span style="font-size:11px" class="muted">' + (worn ? 'กำลังสวม · ' : '') + R.n + ' · ' + (f.stat === 'ALL' ? 'ทุกค่า' : f.stat) + ' +' + R.fx + '</span></button>';
+    });
+    if (chips) h += '<div class="card"><span style="font-size:15px;font-weight:600">' + f.name + '</span><div class="chips">' + chips + '</div></div>';
+  });
+  return h;
+}
+function statusView() {
+  var cs = calc(S), worn = S.worn ? tierOf(S.worn) : null, fx = {};
+  if (worn) fx[worn.f.stat] = RAR[worn.t[2]].fx;
+  var bands = ['20–29', '30–39', '40–49', '50–59', '60 ขึ้นไป'], P = S.profile, m = S.meas;
+  var group = (P.sex === 'M' ? 'ผู้ชาย' : 'ผู้หญิง') + 'อายุ ' + bands[band(P.age)] + ' ปี';
+  var raw = {
+    STR: 'วิดพื้นติดกัน ' + m.push + ' ครั้ง (' + cs.pPush + ') · สควอท ' + m.squat + ' ครั้ง (' + cs.pSquat + ')',
+    VIT: 'ซิทอัพ ' + m.sit + ' ครั้งใน 1 นาที',
+    AGI: 'VO2max ≈ ' + cs.vo2.toFixed(1) + ' จากวิ่ง ' + fmt(m.cooper) + ' ม. ใน 12 นาที',
+    SEN: 'ผ่านเควส ' + cs.pass30 + ' วันล่าสุด (70%) · ' + cs.pass365 + ' วันในรอบปี (30%)'
+  };
+  var h = '<div class="card panel" style="gap:10px"><span class="label">ข้อมูลสำหรับเทียบเกณฑ์</span><div class="row">' +
+    '<div style="display:flex;gap:6px"><button class="seg' + (P.sex === 'M' ? ' on' : '') + '" data-act="sex" data-v="M">ชาย</button><button class="seg' + (P.sex === 'F' ? ' on' : '') + '" data-act="sex" data-v="F">หญิง</button></div>' +
+    '<label style="display:flex;align-items:center;gap:8px;font-size:15px">อายุ <input class="num" type="number" inputmode="numeric" min="15" max="90" data-in="age" value="' + P.age + '"></label></div>' +
+    '<span class="small muted">ค่าสเตตัส = เปอร์เซ็นไทล์เทียบกับ' + group + ' · 50 คือคนทั่วไป</span></div>';
+  STATS.forEach(function (x) {
+    var v = cs[x.key], b = (fx[x.key] || 0) + (fx.ALL || 0);
+    h += '<div class="card"><div class="row" style="align-items:baseline"><span style="font-size:15px"><b style="color:var(--accent)">' + x.key + '</b> ' + x.name + '</span>' +
+      '<span style="font-size:24px;font-weight:700">' + v + (b ? '<span style="font-size:13px;color:var(--accent)"> +' + b + '</span>' : '') + '</span></div>' + bar(v) +
+      '<span style="font-size:13px">' + (x.key === 'SEN' ? 'ระดับ: ' + rate(v) : 'ดีกว่า ' + v + '% ของ' + group + ' · ระดับ: ' + rate(v)) + '</span><span class="small muted">' + raw[x.key] + '</span></div>';
+  });
+  var since = daysBetween(S.lastAssess, S.cur.date), dueIn = 14 - since;
+  h += '<div class="card warn" style="background:none;gap:10px"><span class="label warn">[ การประเมินจากระบบ ] ทุก 14 วัน</span>' +
+    '<span style="font-size:13px;color:#C9BEE6">ประเมินล่าสุด ' + (since === 0 ? 'วันนี้' : since + ' วันก่อน') + ' · ' + (dueIn > 0 ? 'ครั้งถัดไปอีก ' + dueIn + ' วัน' : 'ถึงเวลาประเมินแล้ว') + (since > 30 ? ' · ผลเก่าเกิน 30 วัน ค่าอาจไม่ตรงความจริง' : '') + '</span>';
+  if (!ui.assess) h += '<button class="btn warnb" data-act="assess">เริ่มการประเมิน</button>';
+  else {
+    FIELDS.forEach(function (f) {
+      h += '<div class="field"><div><span style="font-size:13px">' + f.label + '</span><span style="font-size:11px" class="muted">' + f.hint + '</span></div>' +
+        '<input class="num" style="width:96px" type="number" inputmode="numeric" min="0" data-in="assess" data-k="' + f.id + '" value="' + ui.assess[f.id] + '"></div>';
+    });
+    h += '<button class="btn" data-act="submitAssess">ส่งผลการประเมิน</button><button class="btn ghost" data-act="cancelAssess">ยกเลิก</button>';
+  }
+  h += '</div><div class="card" style="gap:10px"><span class="label">ข้อมูลของคุณ</span><span class="small muted">ข้อมูลทั้งหมดเก็บอยู่ในเครื่องนี้เท่านั้น ควรสำรองไว้เป็นระยะ</span>' +
+    '<div class="grid2"><button class="btn ghost" data-act="export">สำรองข้อมูล</button><button class="btn ghost" data-act="import">นำเข้าข้อมูล</button></div>' +
+    '<button class="btn ghost" data-act="reset" style="' + (ui.resetArm ? 'border-color:var(--warn);color:var(--warn)' : '') + '">' + (ui.resetArm ? 'กดอีกครั้งเพื่อลบข้อมูลทั้งหมด' : 'ลบข้อมูลและเริ่มใหม่') + '</button>' +
+    '<input type="file" id="importFile" accept="application/json,.json" hidden></div>';
+  return h;
+}
+function onboardView() {
+  var o = ui.ob;
+  var h = '<div class="onb"><span class="sys">[ SYSTEM ]</span><span style="font-size:24px;font-weight:700">คุณได้รับสิทธิ์เป็นผู้เล่น</span>' +
+    '<span style="font-size:14px;color:#C9BEE6">เควสประจำวันคือ วิดพื้น 100 ซิทอัพ 100 สควอท 100 และวิ่ง 10 กม. ทำได้เท่าไหร่ได้ RP เท่านั้น ทำครบทุกวันถึงแรงก์ S ใน 5 ปี</span>' +
+    '<div class="card panel" style="gap:10px"><span class="label">ข้อมูลสำหรับเทียบเกณฑ์</span><div class="row">' +
+    '<div style="display:flex;gap:6px"><button class="seg' + (o.sex === 'M' ? ' on' : '') + '" data-act="obsex" data-v="M">ชาย</button><button class="seg' + (o.sex === 'F' ? ' on' : '') + '" data-act="obsex" data-v="F">หญิง</button></div>' +
+    '<label style="display:flex;align-items:center;gap:8px;font-size:15px">อายุ <input class="num" type="number" inputmode="numeric" min="15" max="90" data-in="obage" value="' + o.age + '"></label></div></div>' +
+    '<div class="card warn" style="background:none;gap:10px"><span class="label warn">[ การประเมินครั้งแรก ]</span><span style="font-size:13px;color:#C9BEE6">ทดสอบสุดแรงทีละอย่าง พักระหว่างท่าได้ ถ้ายังไม่ได้ทดสอบ ใส่ 0 ไว้ก่อนแล้วไปประเมินใหม่ในหน้าสเตตัสได้</span>';
+  FIELDS.forEach(function (f) {
+    h += '<div class="field"><div><span style="font-size:13px">' + f.label + '</span><span style="font-size:11px" class="muted">' + f.hint + '</span></div>' +
+      '<input class="num" style="width:96px" type="number" inputmode="numeric" min="0" placeholder="0" data-in="ob" data-k="' + f.id + '" value="' + o[f.id] + '"></div>';
+  });
+  return h + '</div><button class="btn" data-act="start">เริ่มต้นเป็นผู้เล่น</button></div>';
+}
+function popView() {
+  var p = ui.pops[0]; if (!p) return '';
+  return '<div id="pop" role="dialog" aria-modal="true" aria-label="' + p.title + '"><div class="box" style="border-color:' + p.color + '"><span class="sys">[ SYSTEM ]</span>' +
+    '<span style="font-size:22px;font-weight:700;color:' + p.color + '">' + p.title + '</span>' +
+    (p.line1 ? '<span style="font-size:14px">' + p.line1 + '</span>' : '') + (p.line2 ? '<span class="pre" style="font-size:13px;color:#C9BEE6">' + p.line2 + '</span>' : '') +
+    '<button class="btn" data-act="closePop" style="margin-top:8px">ยืนยัน</button></div></div>';
+}
+function render() {
+  var app = document.getElementById('app'), mainEl = app.querySelector('main'), st = mainEl ? mainEl.scrollTop : 0;
+  if (!S) { app.innerHTML = onboardView(); return; }
+  var body = ui.tab === 'quest' ? questView() : ui.tab === 'rank' ? rankView() : ui.tab === 'title' ? titleView() : statusView();
+  app.innerHTML = header() + tabs() + '<main>' + body + '</main>' + popView();
+  var nm = app.querySelector('main'); if (nm && ui.keepScroll) nm.scrollTop = st;
+  ui.keepScroll = true;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-act]'); if (!b) return;
+  var a = b.dataset.act, k = b.dataset.k, v = b.dataset.v;
+  if (a !== 'reset') ui.resetArm = false;
+  if (a === 'tab') { ui.tab = v; ui.keepScroll = false; }
+  else if (a === 'add') { var q = Q.find(function (x) { return x.id === k; }); S.cur.prog[k] = Math.min(q.target * 2, Math.round((S.cur.prog[k] + q.step) * 10) / 10); save(); }
+  else if (a === 'claim') { claim(); return; }
+  else if (a === 'closePop') { ui.pops.shift(); }
+  else if (a === 'wear') { S.worn = k; save(); }
+  else if (a === 'sex') { S.profile.sex = v; save(); }
+  else if (a === 'assess') { ui.assess = Object.assign({}, S.meas); }
+  else if (a === 'cancelAssess') { ui.assess = null; }
+  else if (a === 'submitAssess') {
+    var before = calc(S); S.meas = { push: num(ui.assess.push), squat: num(ui.assess.squat), sit: num(ui.assess.sit), cooper: num(ui.assess.cooper) };
+    S.lastAssess = S.cur.date; var after = calc(S); ui.assess = null; save();
+    var ch = function (x) { return x + ' ' + before[x] + ' → ' + after[x]; };
+    ui.pops.push({ title: 'ผลการประเมิน', line1: ch('STR') + ' · ' + ch('VIT'), line2: ch('AGI') + ' (VO2max ≈ ' + after.vo2.toFixed(1) + ')', color: '#9468F0' });
+  }
+  else if (a === 'export') {
+    var blob = new Blob([JSON.stringify(S)], { type: 'application/json' }), url = URL.createObjectURL(blob), link = document.createElement('a');
+    link.href = url; link.download = 'system-backup-' + dkey(new Date()) + '.json'; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000); return;
+  }
+  else if (a === 'import') { document.getElementById('importFile').click(); return; }
+  else if (a === 'reset') {
+    if (!ui.resetArm) { ui.resetArm = true; }
+    else { try { localStorage.removeItem(KEY); } catch (er) { } S = null; ui.resetArm = false; ui.tab = 'quest'; }
+  }
+  else if (a === 'obsex') { ui.ob.sex = v; }
+  else if (a === 'start') { S = newState(ui.ob); save(); ui.pops.push({ title: 'ยินดีต้อนรับ ผู้เล่น', line1: 'เควสประจำวันเริ่มต้นแล้ว', line2: 'ทำให้ได้มากที่สุด แล้วกดส่งก่อนเที่ยงคืน', color: '#9468F0' }); }
+  render();
+});
+document.addEventListener('change', function (e) {
+  var t = e.target, w = t.dataset ? t.dataset.in : null; if (!w) return;
+  if (w === 'prog') { var q = Q.find(function (x) { return x.id === t.dataset.k; }); S.cur.prog[q.id] = Math.round(num(t.value, q.target * 2) * 10) / 10; save(); render(); }
+  else if (w === 'age') { S.profile.age = Math.round(num(t.value, 90)) || S.profile.age; save(); render(); }
+  else if (w === 'assess') { ui.assess[t.dataset.k] = num(t.value); }
+  else if (w === 'ob') { ui.ob[t.dataset.k] = t.value; }
+  else if (w === 'obage') { ui.ob.age = Math.round(num(t.value, 90)) || 30; }
+  else if (t.id === 'importFile') { }
+});
+document.addEventListener('change', function (e) {
+  if (e.target.id !== 'importFile' || !e.target.files[0]) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    try {
+      var d = JSON.parse(rd.result);
+      if (!d || !d.cur || !d.profile || !d.meas) throw new Error('bad');
+      S = d; save(); processDays();
+      ui.pops.push({ title: 'นำเข้าข้อมูลแล้ว', line1: 'กู้คืนความคืบหน้าเรียบร้อย', color: '#9468F0' });
+    } catch (er) { ui.pops.push({ title: 'นำเข้าไม่สำเร็จ', line1: 'ไฟล์นี้ไม่ใช่ไฟล์สำรองของ SYSTEM', color: '#FF9A62' }); }
+    render();
+  };
+  rd.readAsText(e.target.files[0]);
+});
+function tick() {
+  var el = document.getElementById('timer'); if (el) el.textContent = timerText();
+  if (processDays()) render();
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+setInterval(tick, 1000);
+processDays();
+render();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(function () { });
+}
+</script>
+</body>
+</html>
