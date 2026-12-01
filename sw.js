@@ -1,5 +1,5 @@
 // SYSTEM — service worker: เก็บไฟล์แอปไว้ในเครื่อง เปิดได้แม้ไม่มีเน็ต
-const CACHE = 'system-v1';
+const CACHE = 'system-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', (e) => {
